@@ -72,7 +72,7 @@ export async function GET() {
   const itemsXml = latest
     .map((item) => {
       const enclosure = item.imageUrl
-        ? `\n      <enclosure url="${escapeXml(item.imageUrl)}" type="image/jpeg" />`
+        ? `\n      <enclosure url="${escapeXml(item.imageUrl)}" length="0" type="image/jpeg" />`
         : "";
       return `    <item>
       <title>${escapeXml(item.title)}</title>
