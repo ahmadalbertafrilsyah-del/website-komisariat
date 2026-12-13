@@ -103,6 +103,12 @@ export default function RootLayout({ children }) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Wara Pergerakan — PK. PMII Sunan Ampel Malang"
+          href="https://pmii-uinmalang.or.id/rss.xml"
+        />
         <meta name="apple-mobile-web-app-title" content="PMII Malang" />
         <meta name="theme-color" content="#0b1528" />
         <link rel="apple-touch-icon" href="/logo.png" />

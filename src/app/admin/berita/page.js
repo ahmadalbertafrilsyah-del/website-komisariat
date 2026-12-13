@@ -155,6 +155,7 @@ export default function AdminBerita() {
     };
 
     try {
+      let savedId = editId;
       if (isEditing && editId) {
         const articleRef = doc(db, "berita", editId);
         await updateDoc(articleRef, payload);
@@ -163,8 +164,22 @@ export default function AdminBerita() {
         payload.createdAt = serverTimestamp();
         payload.views = 0; 
         payload.commentsCount = 0; 
-        await addDoc(collection(db, "berita"), payload);
+        const createdRef = await addDoc(collection(db, "berita"), payload);
+        savedId = createdRef.id;
         alert("Artikel baru berhasil disimpan!");
+      }
+
+      if (String(status || "").toLowerCase() !== "draft") {
+        const slug =
+          String(title || "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)+/g, "") || savedId;
+        fetch("/api/seo-notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug }),
+        }).catch(() => {});
       }
       
       resetForm();

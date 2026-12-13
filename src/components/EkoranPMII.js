@@ -14,6 +14,7 @@ import {
   RotateCcw,
   QrCode,
 } from "lucide-react";
+import { drawQrToCanvas, generateQrSvgDataUrl } from "@/lib/qrCode";
 
 // Dimensi A4 standar (21 x 29.7 cm pada 96 DPI)
 const A4_WIDTH_PX = 794;
@@ -378,9 +379,7 @@ export function EkoranSheet({
 
   const slug = createArticleSlug(article.title) || article.id || "";
   const articleUrl = `${SITE_URL}/berita/${encodeURIComponent(slug)}`;
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(
-    articleUrl
-  )}`;
+  const qrCodeUrl = generateQrSvgDataUrl(articleUrl);
 
   const datelinePrefix = article.dateline
     ? article.dateline.toUpperCase()
@@ -693,7 +692,7 @@ export function EkoranSheet({
           className="mt-3.5 pt-3.5 border-t-2 border-[#07193f] flex flex-row items-stretch justify-between gap-3 shrink-0"
           style={{ fontFamily: FONT_SANS_FORMAL }}
         >
-          <div className="flex-1 bg-white rounded-xl border border-slate-200 p-3 grid grid-cols-2 gap-2.5 text-[10.5px]">
+          <div className="flex-1 bg-white rounded-xl border border-slate-200 p-3 grid grid-cols-[0.95fr_1.2fr] gap-2.5 text-[10px]">
             <div className="flex items-start gap-2">
               <div className="w-6 h-6 rounded-lg bg-[#0b2559] text-[#facc15] flex items-center justify-center shrink-0 mt-0.5">
                 <MapPin size={12} />
@@ -716,7 +715,7 @@ export function EkoranSheet({
                 <span className="block text-[8.5px] font-bold uppercase tracking-wider text-slate-400">
                   SURAT ELEKTRONIK &amp; MEDIA
                 </span>
-                <p className="font-bold text-slate-800 break-all">
+                <p className="font-bold text-slate-800 whitespace-nowrap">
                   pmiikomsunanampel@gmail.com
                 </p>
                 <p className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
@@ -727,7 +726,7 @@ export function EkoranSheet({
           </div>
 
           <div
-            className={`w-[300px] bg-[#07193f] text-white rounded-xl p-2.5 flex items-center gap-3 shrink-0 border ${
+            className={`w-[280px] bg-[#07193f] text-white rounded-xl p-2.5 flex items-center gap-2.5 shrink-0 border ${
               isOverflowing
                 ? "border-[#facc15] ring-2 ring-[#facc15]/40"
                 : "border-[#facc15]/40"
@@ -1252,9 +1251,7 @@ export function MagazineBookPage({
 
   const slug = createArticleSlug(article.title) || article.id || "";
   const articleUrl = `${SITE_URL}/berita/${encodeURIComponent(slug)}`;
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=${encodeURIComponent(
-    articleUrl
-  )}`;
+  const qrCodeUrl = generateQrSvgDataUrl(articleUrl);
 
   return (
     <A4ScaledSheet
@@ -1586,14 +1583,10 @@ export async function downloadArticleAsEkoranPng(
 
   const slug = createArticleSlug(article.title) || article.id || "";
   const articleUrl = `${SITE_URL}/berita/${encodeURIComponent(slug)}`;
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data=${encodeURIComponent(
-    articleUrl
-  )}`;
 
-  const [logoImg, coverImg, qrImg] = await Promise.all([
+  const [logoImg, coverImg] = await Promise.all([
     loadImageSafe("/logo.png"),
     article.imageUrl ? loadImageSafe(article.imageUrl) : Promise.resolve(null),
-    loadImageSafe(qrCodeUrl),
   ]);
 
   const W = 1600;
@@ -1989,12 +1982,10 @@ export async function downloadArticleAsEkoranPng(
     footerY + 94
   );
 
-  if (qrImg) {
-    ctx.fillStyle = "#ffffff";
-    drawRoundedRect(ctx, W - PAD - 106, footerY + 12, 88, 88, 8);
-    ctx.fill();
-    ctx.drawImage(qrImg, W - PAD - 102, footerY + 16, 80, 80);
-  }
+  ctx.fillStyle = "#ffffff";
+  drawRoundedRect(ctx, W - PAD - 106, footerY + 12, 88, 88, 8);
+  ctx.fill();
+  drawQrToCanvas(ctx, articleUrl, W - PAD - 102, footerY + 16, 80);
 
   const dataUrl = canvas.toDataURL("image/png");
   const link = document.createElement("a");
@@ -2110,18 +2101,31 @@ export function printEkoranClean(
 </html>`);
   printDoc.close();
 
-  setTimeout(() => {
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } catch {
-      window.print();
-    } finally {
-      setTimeout(() => {
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      }, 2000);
-    }
-  }, 600);
+  const waitForImages = Array.from(printDoc.images || []).map((img) => {
+    if (img.complete) return Promise.resolve();
+    return new Promise((resolve) => {
+      img.addEventListener("load", resolve, { once: true });
+      img.addEventListener("error", resolve, { once: true });
+    });
+  });
+
+  Promise.race([
+    Promise.all(waitForImages),
+    new Promise((resolve) => setTimeout(resolve, 2500)),
+  ]).then(() => {
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.print();
+      } finally {
+        setTimeout(() => {
+          if (document.body.contains(iframe)) {
+            document.body.removeChild(iframe);
+          }
+        }, 2000);
+      }
+    }, 250);
+  });
 }
