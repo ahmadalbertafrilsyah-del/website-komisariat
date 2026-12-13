@@ -650,7 +650,7 @@ export default function Berita() {
 
                   {/* Navigasi Bawah Buku Majalah (Memudahkan Balik Halaman di HP) */}
                   {activeEdition.articles.length > 1 && (
-                    <div className="max-w-[900px] mx-auto bg-[#020617] text-white rounded-xl p-3.5 border border-slate-800 flex items-center justify-between gap-2 print:hidden">
+                    <div className="max-w-[860px] mx-auto bg-[#020617] text-white rounded-xl p-3.5 border border-slate-800 flex items-center justify-between gap-2 print:hidden">
                       <button
                         type="button"
                         disabled={activeArticleIdx === 0}
